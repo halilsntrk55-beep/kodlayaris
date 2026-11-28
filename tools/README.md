@@ -6,43 +6,36 @@
 
 Kullanıcı adları açıkta saklanır, üç yerden görülebilir:
 
+- **Öğretmen paneli** (`tools/ogretmen.html`): anahtar bağlandığında tüm öğrenci hesaplarını listeler.
 - **Firebase Konsolu → Authentication → Kullanıcılar**: "Görünen ad" sütunu öğrencinin kullanıcı adıdır. (E-posta sütunundaki `p...@kodlayaris.internal` adresi oyunun kullanıcı adından ürettiği iç adrestir.)
 - **Oyunun giriş ekranı**: "Bu cihazdaki profiller" listesi, o cihazda daha önce kullanılan kullanıcı adlarını gösterir.
-- **Realtime Database**: `kodlayaris_v1/profiles` altındaki her kaydın `profile/name` alanı kullanıcı adıdır.
 
 ## 2) Şifre neden "bulunamaz"?
 
-Firebase şifreleri geri döndürülemez biçimde saklar; hiçbir panel şifreyi gösteremez. Şifre yalnızca **sıfırlanabilir**. Oyunun "şifremi unuttum" e-postası da çalışmaz, çünkü kayıt e-postaları gerçek değildir (`@kodlayaris.internal`). Bu yüzden sıfırlama için aşağıdaki araç kullanılır.
+Firebase şifreleri geri döndürülemez biçimde saklar; hiçbir panel eski şifreyi gösteremez. Şifre yalnızca **yeni bir şifreyle değiştirilebilir**. Oyunun "şifremi unuttum" e-postası da çalışmaz, çünkü kayıt e-postaları gerçek değildir (`@kodlayaris.internal`). Öğrencinin bölüm ve puanları silinmez; hesap kimliği değişmediği için profil aynen açılır.
 
-## 3) Şifre sıfırlama aracı
+## 3) Öğretmen paneli (önerilen, kurulum gerektirmez)
 
-Gereksinim: bilgisayarda [Node.js](https://nodejs.org) 18 veya üzeri.
+1. [Firebase Konsolu](https://console.firebase.google.com) → `ubilsem-kds` projesi → ⚙ **Proje ayarları → Servis hesapları → Yeni özel anahtar oluştur**. JSON dosyası inecek.
+2. `tools/ogretmen.html` dosyasına çift tıkla (Chrome veya Edge açılır).
+3. **Anahtar dosyası seç** ile indirdiğin JSON'u seç. Öğrenci listesi gelir.
+4. Bir öğrencinin yanındaki **Şifre sıfırla** düğmesine bas, yeni şifreyi yaz (en az 8 karakter), onayla.
+5. Yeni şifreyi öğrenciye söyle.
 
-### Tek seferlik hazırlık
+İstersen **Bu bilgisayarda hatırla** kutusunu işaretleyerek anahtarı tarayıcıda saklayabilirsin. Anahtar dosyası yalnızca bu bilgisayarda kullanılır, Google dışında hiçbir yere gönderilmez; yine de gizli anahtar içerdiği için paylaşma ve git'e ekleme (`.gitignore` engeller).
 
-1. [Firebase Konsolu](https://console.firebase.google.com) → `ubilsem-kds` projesi.
-2. ⚙ **Proje ayarları → Servis hesapları → Yeni özel anahtar oluştur**. JSON dosyası inecek.
-3. Dosyayı `tools/service-account.json` olarak kaydedin. Bu dosya gizli anahtar içerir; paylaşmayın, git'e eklemeyin (`.gitignore` engeller).
+## 4) Komut satırı alternatifi
 
-### Komutlar
-
-Depo kök dizininde:
+Gereksinim: bilgisayarda [Node.js](https://nodejs.org) 18 veya üzeri. Anahtar dosyası yine `tools/service-account.json` olarak kaydedilir.
 
 ```bash
-# Kayıtlı öğrenci hesaplarını listele (kullanıcı adı + kayıt e-postası)
-node tools/sifre-sifirla.js list
-
-# Bir kullanıcı adının Firebase e-postasını gör
-node tools/sifre-sifirla.js email "Ahmet Yılmaz"
-
-# Şifreyi değiştir (en az 8 karakter)
-node tools/sifre-sifirla.js reset "Ahmet Yılmaz" "YeniSifre123"
+node tools/sifre-sifirla.js list                                  # öğrencileri listele
+node tools/sifre-sifirla.js email "Ahmet Yılmaz"                  # kayıt e-postasını gör
+node tools/sifre-sifirla.js reset "Ahmet Yılmaz" "YeniSifre123"   # şifreyi değiştir
 ```
-
-`reset` çıktısındaki yeni şifreyi öğrenciye söyleyin. Öğrencinin bölüm/puan ilerlemesi silinmez; hesap kimliği (UID) değişmediği için profili aynen açılır.
 
 ## Notlar
 
 - Kullanıcı adı eşleşmesi büyük/küçük harf ve boşluklardan bağımsızdır (`Ahmet  Yılmaz` = `ahmet yılmaz`), ancak harf içeriği aynı olmalıdır. Türkçe `I/İ/ı/i` dönüşümü oyunla aynı kuralla yapılır.
-- `list` yalnızca bu oyuna ait (`@kodlayaris.internal`) hesapları gösterir; aynı Firebase projesini kullanan UBİLSEM hesapları listelenmez.
+- Panel ve komut yalnızca bu oyuna ait (`@kodlayaris.internal`) hesapları gösterir; aynı Firebase projesini kullanan UBİLSEM hesapları listelenmez.
 - Aynı Firebase projesinde başka uygulamalar da olduğu için Authentication panelindeki tüm kullanıcıları topluca silmeyin; yalnızca `@kodlayaris.internal` uzantılı hesaplar bu oyuna aittir.

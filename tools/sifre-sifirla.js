@@ -19,7 +19,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 
 const KEY_FILE = process.env.FIREBASE_SERVICE_ACCOUNT || path.join(__dirname, 'service-account.json');
-const SCOPE = 'https://www.googleapis.com/auth/identitytoolkit';
+const SCOPE = 'https://www.googleapis.com/auth/identitytoolkit https://www.googleapis.com/auth/cloud-platform';
 const DOMAIN = '@kodlayaris.internal';
 
 const normalizeUsername = (name) =>

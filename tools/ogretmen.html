@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kodla Yarış — Öğretmen Paneli</title>
+<style>
+:root{--bg:#0b1220;--card:#15253b;--line:#3d5573;--text:#edf4ff;--muted:#a9bdd6;--accent:#5de4b0;--warn:#ffdb73;--err:#ff8e9e;--ok:#8ff0c8}
+*{box-sizing:border-box}
+body{margin:0;font-family:Segoe UI,system-ui,sans-serif;background:radial-gradient(ellipse at top,#14303a,#0b1220 70%);color:var(--text);min-height:100vh;line-height:1.5}
+header{padding:28px 18px 10px;max-width:880px;margin:0 auto}
+h1{margin:0;font-size:26px}
+.sub{margin:6px 0 0;color:var(--muted)}
+main{max-width:880px;margin:0 auto;padding:12px 18px 40px;display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+h2{margin:0 0 10px;font-size:20px}
+.hint,.tiny{color:var(--muted);font-size:14px;margin:0 0 12px}
+.tiny{font-size:12px;margin:10px 0 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+label{display:block;font-weight:600;margin:0 0 10px}
+label input{display:block;width:100%;margin-top:5px}
+label.row{display:flex;align-items:center}
+input[type=text],input[type=password],input[type=search],input:not([type]){border:1px solid #536783;border-radius:10px;padding:10px 12px;background:#1d2f48;color:#fff;font:inherit;min-width:0}
+input:focus-visible,button:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+button{border:1px solid #536783;border-radius:10px;padding:10px 14px;background:#2b4060;color:#fff;font:inherit;font-weight:650;cursor:pointer}
+button:hover:not(:disabled){filter:brightness(1.2)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.primary{background:#147e66;border-color:#2fae8c}
+.ghost{background:#22344d}
+.fileBtn{display:inline-block;background:#407bfa;border:1px solid #6b9aff;border-radius:10px;padding:10px 14px;font-weight:650;cursor:pointer;margin:0}
+.fileBtn:hover{filter:brightness(1.2)}
+.check{display:flex;gap:8px;align-items:center;font-weight:400;color:var(--muted);margin:12px 0 0}
+.check input{width:18px;height:18px}
+.status{margin:10px 0 0;min-height:1.5em;font-weight:600}
+.status.ok{color:var(--ok)}
+.status.err{color:var(--err)}
+.status.warn{color:var(--warn)}
+.badge{font-size:13px;background:#24405f;color:#bcd6f5;border-radius:999px;padding:2px 10px;font-weight:600;vertical-align:middle}
+.tableWrap{overflow:auto;max-height:420px;border:1px solid #2e4664;border-radius:12px;margin-top:12px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid #ffffff12;vertical-align:top}
+th{position:sticky;top:0;background:#1b2c44;z-index:1;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+tbody tr:hover{background:#ffffff08}
+td .tiny{margin:2px 0 0}
+td:last-child{text-align:right;white-space:nowrap}
+.empty{padding:18px;color:var(--muted);text-align:center}
+footer{max-width:880px;margin:0 auto;padding:0 18px 28px;color:#8ea3bc;font-size:13px;text-align:center}
+#resetCard label{max-width:520px}
+#resetMsg.ok,#listStatus.ok{color:var(--ok)}
+@media(max-width:520px){h1{font-size:22px}.card{padding:16px}th,td{padding:8px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Kodla Yarış — Öğretmen Paneli</h1>
+  <p class="sub">Öğrenci kullanıcı adlarını gör, unutulan şifreleri yeni bir şifreyle değiştir.</p>
+</header>
+
+<main>
+  <section class="card">
+    <h2>1 · Firebase anahtar dosyası</h2>
+    <p class="hint">Firebase Konsolu → ⚙ <b>Proje ayarları</b> → <b>Servis hesapları</b> → <b>Yeni özel anahtar oluştur</b> ile indirdiğin JSON dosyasını seç. Proje: <b>ubilsem-kds</b>.</p>
+    <div class="row">
+      <label class="fileBtn" for="keyFile">Anahtar dosyası seç</label>
+      <input type="file" id="keyFile" accept=".json,application/json" hidden>
+      <button type="button" id="forgetKey" class="ghost" hidden>Anahtarı unut</button>
+    </div>
+    <label class="check"><input type="checkbox" id="remember"> Bu bilgisayarda hatırla (gizli anahtar tarayıcıda saklanır)</label>
+    <p id="keyStatus" class="status" role="status"></p>
+    <p class="tiny">Anahtar dosyası yalnızca bu bilgisayarda kullanılır; Google dışında hiçbir yere gönderilmez. Bu dosyayı kimseyle paylaşma, git'e ekleme.</p>
+  </section>
+
+  <section class="card" id="studentsCard" hidden>
+    <h2>2 · Öğrenciler <span id="count" class="badge"></span></h2>
+    <div class="row">
+      <input id="search" type="search" placeholder="Ada göre ara" autocomplete="off" style="flex:1">
+      <button type="button" id="reload" class="ghost">Yenile</button>
+    </div>
+    <p id="listStatus" class="status" role="status"></p>
+    <div class="tableWrap">
+      <table>
+        <thead><tr><th>Kullanıcı adı</th><th>Son giriş</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" id="resetCard" hidden>
+    <h2>3 · Şifre sıfırla</h2>
+    <p class="hint">Eski şifre görüntülenemez; burada belirlediğin yeni şifre eskisinin yerine geçer. Öğrencinin bölüm ve puanları silinmez.</p>
+    <label>Kullanıcı adı
+      <input id="resetName" list="nameOptions" autocomplete="off" placeholder="Örn. Ahmet Yılmaz">
+      <datalist id="nameOptions"></datalist>
+    </label>
+    <label>Yeni şifre (en az 8 karakter)
+      <div class="row">
+        <input id="newPass" value="kodla2026" minlength="8" maxlength="128" autocomplete="off" style="flex:1">
+        <button type="button" id="suggest" class="ghost">Öner</button>
+      </div>
+    </label>
+    <button type="button" id="resetBtn" class="primary">Şifreyi sıfırla</button>
+    <p id="resetMsg" class="status" role="status"></p>
+  </section>
+</main>
+
+<footer>Kodla Yarış · ÜNYE BİLSEM · Bu sayfa yalnızca Firebase projesiyle haberleşir; veriyi başka yere göndermez.</footer>
+
+<script>
+'use strict';
+const DOMAIN = '@kodlayaris.internal';
+const SCOPE = 'https://www.googleapis.com/auth/identitytoolkit https://www.googleapis.com/auth/cloud-platform';
+const KEY_STORE = 'kodlayaris-teacher-key';
+const PROJECT = 'ubilsem-kds';
+
+const $ = (id) => document.getElementById(id);
+const state = { sa: null, token: '', tokenExp: 0, accounts: [], busy: false };
+
+function set(el, text, kind = '') {
+  el.textContent = text;
+  el.className = 'status' + (kind ? ' ' + kind : '');
+}
+
+const normalizeUsername = (s) =>
+  String(s || '').trim().replace(/\s+/g, ' ').normalize('NFC').toLocaleLowerCase('tr-TR');
+
+// index.html içindeki authEmail() ile birebir aynı kural.
+async function authEmail(name) {
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(normalizeUsername(name))));
+  const hex = Array.from(digest.slice(0, 28), (b) => b.toString(16).padStart(2, '0')).join('');
+  return 'p' + hex + DOMAIN;
+}
+
+function b64url(bytes) {
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+const b64urlText = (text) => b64url(new TextEncoder().encode(text));
+
+function pemToDer(pem) {
+  const body = pem.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
+  const bin = atob(body);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes.buffer;
+}
+
+class ApiError extends Error {
+  constructor(data, status) {
+    super(data?.error?.message || 'HTTP ' + status);
+    this.code = data?.error?.message || '';
+    this.status = status;
+  }
+}
+
+async function getToken(force = false) {
+  if (!force && state.token && state.tokenExp > Date.now()) return state.token;
+  if (!state.sa) throw new Error('Önce anahtar dosyasını seç.');
+  const now = Math.floor(Date.now() / 1000);
+  const unsigned =
+    b64urlText(JSON.stringify({ alg: 'RS256', typ: 'JWT' })) +
+    '.' +
+    b64urlText(JSON.stringify({
+      iss: state.sa.client_email,
+      scope: SCOPE,
+      aud: 'https://oauth2.googleapis.com/token',
+      iat: now,
+      exp: now + 3600
+    }));
+  const key = await crypto.subtle.importKey(
+    'pkcs8',
+    pemToDer(state.sa.private_key),
+    { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const signature = new Uint8Array(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, new TextEncoder().encode(unsigned)));
+
+  const res = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+      assertion: unsigned + '.' + b64url(signature)
+    })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.access_token) {
+    const detail = data.error_description || data.error || 'HTTP ' + res.status;
+    throw new Error('Google anahtarı reddetti: ' + detail + '. Anahtarın ubilsem-kds projesine ait olduğundan emin ol.');
+  }
+  state.token = data.access_token;
+  state.tokenExp = Date.now() + (Number(data.expires_in || 3600) - 120) * 1000;
+  return state.token;
+}
+
+async function api(path, options = {}) {
+  const token = await getToken();
+  const url = 'https://identitytoolkit.googleapis.com/v1/projects/' + encodeURIComponent(state.sa.project_id) + '/' + path;
+  const res = await fetch(url, {
+    method: options.method || 'POST',
+    headers: {
+      Authorization: 'Bearer ' + token,
+      ...(options.body ? { 'Content-Type': 'application/json' } : {})
+    },
+    body: options.body ? JSON.stringify(options.body) : undefined
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(data, res.status);
+  return data;
+}
+
+async function loadAccounts() {
+  const token = await getToken();
+  const users = [];
+  let pageToken = '';
+  do {
+    const query = new URLSearchParams({ maxResults: '1000' });
+    if (pageToken) query.set('nextPageToken', pageToken);
+    const res = await fetch(
+      'https://identitytoolkit.googleapis.com/v1/projects/' + encodeURIComponent(state.sa.project_id) + '/accounts:batchGet?' + query,
+      { headers: { Authorization: 'Bearer ' + token } }
+    );
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new ApiError(data, res.status);
+    users.push(...(data.users || []));
+    pageToken = data.nextPageToken || '';
+  } while (pageToken);
+
+  state.accounts = users
+    .filter((u) => (u.email || '').endsWith(DOMAIN))
+    .sort((a, b) => (a.displayName || a.email).localeCompare(b.displayName || b.email, 'tr'));
+  renderAccounts();
+}
+
+function formatDate(ms) {
+  if (!ms) return '—';
+  const d = new Date(Number(ms));
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
+function renderAccounts() {
+  const term = normalizeUsername($('search').value);
+  const list = state.accounts.filter((u) => !term || normalizeUsername(u.displayName || '').includes(term));
+  const rows = $('rows');
+  rows.replaceChildren();
+  $('count').textContent = list.length + ' / ' + state.accounts.length;
+
+  if (!list.length) {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = 3;
+    td.className = 'empty';
+    td.textContent = state.accounts.length ? 'Aramayla eşleşen öğrenci yok.' : 'Kayıtlı öğrenci hesabı bulunamadı.';
+    tr.append(td);
+    rows.append(tr);
+  }
+
+  for (const u of list) {
+    const tr = document.createElement('tr');
+
+    const nameTd = document.createElement('td');
+    const name = document.createElement('div');
+    name.textContent = u.displayName || '(görünen ad yok)';
+    name.style.fontWeight = '650';
+    nameTd.append(name);
+    if (u.email) {
+      const email = document.createElement('div');
+      email.className = 'tiny';
+      email.textContent = u.email;
+      nameTd.append(email);
+    }
+    if (u.disabled) {
+      const off = document.createElement('div');
+      off.className = 'tiny';
+      off.textContent = 'Hesap devre dışı';
+      off.style.color = 'var(--err)';
+      nameTd.append(off);
+    }
+
+    const dateTd = document.createElement('td');
+    dateTd.textContent = formatDate(u.lastLoginAt);
+
+    const actionTd = document.createElement('td');
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'ghost';
+    btn.textContent = 'Şifre sıfırla';
+    btn.dataset.name = u.displayName || '';
+    actionTd.append(btn);
+
+    tr.append(nameTd, dateTd, actionTd);
+    rows.append(tr);
+  }
+
+  const options = $('nameOptions');
+  options.replaceChildren();
+  for (const u of state.accounts) {
+    if (!u.displayName) continue;
+    const option = document.createElement('option');
+    option.value = u.displayName;
+    options.append(option);
+  }
+}
+
+async function connect() {
+  if (state.busy) return;
+  state.busy = true;
+  $('keyStatus').className = 'status';
+  set($('keyStatus'), 'Bağlanıyor…');
+  try {
+    if (state.sa.project_id !== PROJECT) {
+      set($('keyStatus'), 'Bu anahtar "' + state.sa.project_id + '" projesine ait. Firebase Konsolu\'ndan ubilsem-kds projesinin anahtarını indir.', 'warn');
+    }
+    await getToken();
+    $('studentsCard').hidden = false;
+    $('resetCard').hidden = false;
+    set($('listStatus'), 'Öğrenciler yükleniyor…');
+    await loadAccounts();
+    set($('listStatus'), '', '');
+    set($('keyStatus'), 'Bağlantı tamam. ' + state.accounts.length + ' öğrenci hesabı bulundu.', 'ok');
+    $('forgetKey').hidden = false;
+    if ($('remember').checked) {
+      try { localStorage.setItem(KEY_STORE, JSON.stringify(state.sa)); } catch {}
+    }
+  } catch (err) {
+    $('studentsCard').hidden = true;
+    $('resetCard').hidden = true;
+    set($('keyStatus'), err.message || 'Bağlantı kurulamadı.', 'err');
+  } finally {
+    state.busy = false;
+  }
+}
+
+async function doReset() {
+  const name = $('resetName').value.trim();
+  const password = $('newPass').value;
+  if (!name) return set($('resetMsg'), 'Kullanıcı adını yaz.', 'err');
+  if (password.length < 8) return set($('resetMsg'), 'Yeni şifre en az 8 karakter olmalı.', 'err');
+
+  const btn = $('resetBtn');
+  btn.disabled = true;
+  set($('resetMsg'), 'Hesap aranıyor…');
+  try {
+    const email = await authEmail(name);
+    const lookup = await api('accounts:lookup', { body: { email: [email] } });
+    const user = lookup.users?.[0];
+    if (!user) {
+      set($('resetMsg'), '"' + name + '" adıyla kayıtlı hesap bulunamadı. Yazılışı kontrol et (Türkçe harfler ve boşluklar önemli).', 'err');
+      return;
+    }
+    if (!confirm((user.displayName || name) + ' için şifre "' + password + '" olarak değiştirilecek. Onaylıyor musun?')) {
+      set($('resetMsg'), 'İptal edildi.', '');
+      return;
+    }
+    await api('accounts:update', { body: { localId: user.localId, password } });
+    set($('resetMsg'), 'Tamam. ' + (user.displayName || name) + ' artık "' + password + '" şifresiyle giriş yapabilir.', 'ok');
+    $('newPass').value = '';
+    loadAccounts().catch(() => {});
+  } catch (err) {
+    const map = {
+      USER_NOT_FOUND: 'Hesap bulunamadı.',
+      PASSWORD_DOES_NOT_MEET_REQUIREMENTS: 'Şifre Firebase kurallarına uymuyor; en az 8 karakter dene.',
+      WEAK_PASSWORD: 'Şifre çok zayıf; daha uzun bir şifre dene.'
+    };
+    set($('resetMsg'), map[err.code] || err.message || 'Şifre değiştirilemedi.', 'err');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function suggestPassword() {
+  const pick = (n) => Math.floor(Math.random() * n);
+  $('newPass').value = 'kodla' + pick(10) + pick(10) + pick(10) + pick(10);
+}
+
+$('keyFile').addEventListener('change', async (event) => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const sa = JSON.parse(text);
+    if (!sa.client_email || !sa.private_key || !sa.project_id) {
+      throw new Error('Dosya servis hesabı anahtarı gibi görünmüyor.');
+    }
+    state.sa = sa;
+    state.token = '';
+    state.tokenExp = 0;
+    state.accounts = [];
+    await connect();
+  } catch (err) {
+    set($('keyStatus'), 'Anahtar okunamadı: ' + (err.message || err), 'err');
+  } finally {
+    event.target.value = '';
+  }
+});
+
+$('remember').addEventListener('change', () => {
+  try {
+    if ($('remember').checked && state.sa) localStorage.setItem(KEY_STORE, JSON.stringify(state.sa));
+    if (!$('remember').checked) localStorage.removeItem(KEY_STORE);
+  } catch {}
+});
+
+$('forgetKey').addEventListener('click', () => {
+  state.sa = null;
+  state.token = '';
+  state.tokenExp = 0;
+  state.accounts = [];
+  try { localStorage.removeItem(KEY_STORE); } catch {}
+  $('remember').checked = false;
+  $('studentsCard').hidden = true;
+  $('resetCard').hidden = true;
+  $('forgetKey').hidden = true;
+  $('rows').replaceChildren();
+  $('search').value = '';
+  set($('keyStatus'), 'Anahtar unutuldu. Yeni işlem için dosyayı yeniden seç.', '');
+});
+
+$('search').addEventListener('input', renderAccounts);
+$('reload').addEventListener('click', async () => {
+  $('reload').disabled = true;
+  set($('listStatus'), 'Yenileniyor…');
+  try {
+    await loadAccounts();
+    set($('listStatus'), '', '');
+  } catch (err) {
+    set($('listStatus'), err.message || 'Liste yenilenemedi.', 'err');
+  } finally {
+    $('reload').disabled = false;
+  }
+});
+$('rows').addEventListener('click', (event) => {
+  const btn = event.target.closest('button[data-name]');
+  if (!btn || !btn.dataset.name) return;
+  $('resetName').value = btn.dataset.name;
+  $('resetCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  $('newPass').focus();
+  set($('resetMsg'), '"' + btn.dataset.name + '" seçildi. Yeni şifreyi belirleyip sıfırla.', '');
+});
+$('suggest').addEventListener('click', suggestPassword);
+$('resetBtn').addEventListener('click', doReset);
+
+(async () => {
+  try {
+    const saved = localStorage.getItem(KEY_STORE);
+    if (!saved) return;
+    const sa = JSON.parse(saved);
+    if (!sa.client_email || !sa.private_key) return;
+    state.sa = sa;
+    $('remember').checked = true;
+    $('keyStatus').textContent = 'Kayıtlı anahtar bulundu, bağlanılıyor…';
+    await connect();
+  } catch {}
+})();
+</script>
+</body>
+</html>
