@@ -4,6 +4,10 @@
 
 Firebase projesi: `ubilsem-kds`. Profil yolu: `kodlayaris_v1/profiles`. Kullanıcı adı gerçek e-posta adresine bağlı değildir; şifre sıfırlama proje yöneticisinin Firebase Authentication panelinden yapılmalıdır. Veri sahipliği için `FIREBASE_AUTH_RULES.md` yönergelerini uygulayın.
 
+## Öğretmen paneli
+
+Öğretmen hesabı giriş yaptıktan sonra üst menüdeki **Öğretmen paneli** düğmesi görünür. Panel öğrencilerin son kayıtlı bölümünü, tamamlanan bölüm sayısını, toplam puanını ve ilerleme düzeyini gösterir; kullanıcı adına göre arama ve düzey filtresi sunar. Öğrenciler ilerleme özetini kendi hesaplarıyla kaydeder. Bu özellik için `FIREBASE_AUTH_RULES.md` içindeki `teacher_progress` güvenlik kurallarını uygulayın ve `admin-tools/set-teacher-claim.cjs` ile öğretmen hesabına `teacher: true` özel yetkisini verin. Yetki değişikliğinden sonra öğretmen yeniden giriş yapmalıdır.
+
 Vercel: framework Other; build komutu yok; çıktı klasörü depo kökü. Giriş dosyası `index.html`.
 
 İnternet bağlantısı gerekir. Kayıt tamamlanmadan sekme kapatılırsa uyarı gösterilir. Bağlantı hatasında yerel yedek tutulur ve açık sayfada yeniden denenir. Kod dizisi ve bölüm içindeki araç konumu kaydedilmez. Aynı profil farklı cihazlarda eşzamanlı değişirse çakışma gösterilir.

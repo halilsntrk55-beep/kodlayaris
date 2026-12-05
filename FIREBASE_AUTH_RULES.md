@@ -46,3 +46,38 @@ The welcome screen reads the public leaderboard before sign-in. It exposes only 
 ```
 
 This public-read rule applies only to leaderboard entries. It does not make profile records public. Enable the leaderboard rules together with the profile rules above; otherwise the list can display but authenticated score updates will be rejected. Scores are submitted by the game client and are intended as a motivational classroom ranking, not a tamper-proof prize system.
+
+## Teacher-only student progress
+
+The teacher panel reads a separate `teacher_progress` path. It contains a student's display name, current level, number of completed levels, total score, and last update time. Students can write only their own summary. Only accounts with the Firebase custom claim `teacher: true` can read the path. Do not add a public `.read` grant to this path or to a parent path.
+
+Merge this sibling path into the complete rules object:
+
+```json
+{
+  "kodlayaris_v1": {
+    "teacher_progress": {
+      ".read": "auth != null && auth.token.teacher == true",
+      "$profileKey": {
+        ".write": "auth != null && newData.child('ownerUid').val() == auth.uid && (!data.exists() || data.child('ownerUid').val() == auth.uid)",
+        ".validate": "newData.hasChildren(['ownerUid', 'name', 'level', 'completedCount', 'totalLevels', 'score', 'updatedAt']) && newData.child('ownerUid').isString() && newData.child('name').isString() && newData.child('name').val().length <= 24 && newData.child('level').isNumber() && newData.child('level').val() >= 1 && newData.child('level').val() <= 300 && newData.child('completedCount').isNumber() && newData.child('completedCount').val() >= 0 && newData.child('completedCount').val() <= 300 && newData.child('totalLevels').val() == 300 && newData.child('score').isNumber() && newData.child('score').val() >= 0 && newData.child('updatedAt').isNumber()"
+      }
+    }
+  }
+}
+```
+
+The `teacher` claim must be assigned by a trusted Firebase Admin SDK environment; never set it from the browser. After an administrator assigns the claim, the teacher must sign out and sign in again. The claim protects database reads, while the hidden button in the page is only a user-interface convenience.
+
+The helper `admin-tools/set-teacher-claim.cjs` assigns or removes the claim for a game username. Run it from a separate temporary folder with `firebase-admin` installed and `GOOGLE_APPLICATION_CREDENTIALS` pointing to a service-account key kept outside this repository. For example:
+
+```powershell
+mkdir $env:TEMP\kodlayaris-admin
+cd $env:TEMP\kodlayaris-admin
+npm init -y
+npm install firebase-admin
+$env:GOOGLE_APPLICATION_CREDENTIALS = "C:\secure\firebase-service-account.json"
+node C:\Users\halil\Documents\GitHub\kodlayaris\admin-tools\set-teacher-claim.cjs "OgretmenKullaniciAdi" true
+```
+
+Use `false` as the last argument to remove teacher access. Existing student profiles appear in the panel after their next authenticated game save; the public Top 10 leaderboard remains limited to displayed name and total score.
