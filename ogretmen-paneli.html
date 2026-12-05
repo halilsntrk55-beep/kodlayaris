@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0b1220">
+  <title>Öğretmen paneli · Kodla Yarış</title>
+  <style>
+    :root{font-family:Segoe UI,system-ui,sans-serif;color:#edf4ff;background:#0b1220;--accent:#5de4b0;--muted:#a9bdd6;--line:#354b68;--card:#111e31;--surface:#182940}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,#183e36,#0b1220 70%)}button,input,select{font:inherit}button,.button,input,select{border:1px solid #536783;border-radius:10px;padding:10px 14px;background:#24344d;color:#fff}button,.button{cursor:pointer;font-weight:650;text-decoration:none}button:hover:not(:disabled),.button:hover{filter:brightness(1.18)}button:disabled{opacity:.5;cursor:not-allowed}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #ffdb73;outline-offset:3px}.topbar{border-bottom:1px solid #ffffff20;background:#0b1220d9}.topbar-inner{max-width:1320px;margin:auto;padding:18px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}.brand{font-weight:750;font-size:18px}.brand small{display:block;color:var(--muted);font-size:12px;font-weight:500;letter-spacing:.12em}.top-actions,.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.button.primary{background:#147e66;border-color:#2fae8c}.button.ghost{background:#22344d}.page{max-width:1320px;margin:0 auto;padding:40px 24px 70px}.page-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:22px;padding-bottom:22px;border-bottom:1px solid #ffffff20}.eyebrow{color:var(--accent);font-size:12px;font-weight:750;letter-spacing:.13em}.page-heading h1{margin:7px 0 5px;font-size:clamp(30px,4vw,44px)}.page-heading p{margin:0;color:var(--muted);line-height:1.5}.identity{margin-top:8px!important;color:#91f1cc!important;font-size:14px}.card{background:#111e31ef;border:1px solid var(--line);border-radius:18px;padding:22px}.login-card{max-width:520px;margin:34px auto}.login-card h2{margin:0 0 6px}.login-card p{margin:0 0 18px;color:var(--muted);line-height:1.5}.field{display:grid;gap:6px;margin:14px 0}.field label{font-weight:650}.field input{width:100%;background:#0c192b}.login-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:18px}.status{min-height:24px;margin:14px 0 0;color:var(--muted);line-height:1.5}.status.error{color:#ff9aa8}.status.success{color:#91f1cc}.dashboard{margin-top:28px}.dashboard-toolbar{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin:20px 0}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:20px 0}.stat{padding:18px;background:#111e31;border:1px solid var(--line);border-radius:14px}.stat span{display:block;color:var(--muted);font-size:13px}.stat strong{display:block;margin-top:6px;color:#91f1cc;font-size:30px}.filters{display:flex;gap:12px;align-items:center;margin:20px 0}.filters input{flex:1;min-width:200px}.filters select{min-width:200px}.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px;background:#111e31}.table{width:100%;min-width:850px;border-collapse:collapse}.table th,.table td{padding:13px 14px;text-align:left;border-bottom:1px solid #ffffff16;vertical-align:middle}.table th{position:sticky;top:0;background:#1b2c44;color:#bac9dc;font-size:12px;letter-spacing:.04em;text-transform:uppercase}.table tr:last-child td{border-bottom:0}.table tbody tr:hover{background:#ffffff08}.badge{display:inline-block;padding:4px 9px;border:1px solid #5de4b070;border-radius:999px;color:#91f1cc;font-size:12px;white-space:nowrap}.meter{min-width:150px}.meter-track{height:8px;overflow:hidden;border-radius:10px;background:#34445d}.meter-fill{height:100%;border-radius:inherit;background:var(--accent)}.meter-label{display:flex;justify-content:space-between;gap:8px;margin-top:5px;color:var(--muted);font-size:12px}.table-status{padding:16px;color:var(--muted)}footer{text-align:center;padding:22px;color:#8ea3bc;font-size:13px}@media(max-width:680px){.topbar-inner{align-items:flex-start;padding:16px}.page{padding:28px 16px 48px}.page-heading{display:block}.page-heading .top-actions{margin-top:18px}.stats{grid-template-columns:1fr}.filters{align-items:stretch;flex-direction:column}.filters select{width:100%}.card{padding:18px}}
+  </style>
+</head>
+<body>
+  <header class="topbar"><div class="topbar-inner"><div class="brand">Kodla Yarış<small>ÖĞRETMEN MODÜLÜ</small></div><nav class="top-actions" aria-label="Sayfa işlemleri"><a class="button ghost" href="index.html">← Oyuna dön</a></nav></div></header>
+  <main class="page">
+    <section class="page-heading"><div><div class="eyebrow">ÖĞRENCİ TAKİBİ</div><h1>Öğrenci ilerlemeleri</h1><p>Bölüm durumlarını ve toplam puanları tek ekrandan görüntüleyin.</p><p class="identity" id="teacherIdentity" hidden></p></div><div class="top-actions" id="dashboardActions" hidden><button class="button ghost" id="refreshButton" type="button">Listeyi yenile</button><button class="button ghost" id="signOutButton" type="button">Oturumu kapat</button></div></section>
+    <section class="card login-card" id="loginCard" hidden>
+      <h2>Öğretmen girişi</h2><p>Öğretmen hesabınızla giriş yapın. Kullanıcı adı veya e-posta adresi kullanabilirsiniz.</p>
+      <form id="loginForm"><div class="field"><label for="loginName">Kullanıcı adı veya e-posta</label><input id="loginName" autocomplete="username" required></div><div class="field"><label for="loginPassword">Şifre</label><input id="loginPassword" type="password" autocomplete="current-password" required></div><div class="login-actions"><button class="button primary" id="loginButton" type="submit">Giriş yap</button><a class="button ghost" href="index.html">Oyuna dön</a></div></form>
+      <p class="status" id="loginStatus" role="status" aria-live="polite"></p>
+    </section>
+    <section class="dashboard" id="dashboard" hidden>
+      <div class="stats" aria-live="polite"><div class="stat"><span>ÖĞRENCİ SAYISI</span><strong id="studentCount">0</strong></div><div class="stat"><span>ORTALAMA İLERLEME</span><strong id="averageProgress">%0</strong></div><div class="stat"><span>TÜM BÖLÜMLERİ TAMAMLAYAN</span><strong id="completedCount">0</strong></div></div>
+      <div class="filters"><input id="search" type="search" autocomplete="off" placeholder="Öğrenci adına göre ara" aria-label="Öğrenci ara"><select id="levelFilter" aria-label="İlerleme düzeyine göre filtrele"><option value="all">Tüm ilerleme düzeyleri</option><option value="baslamadi">Henüz başlamadı</option><option value="baslangic">Başlangıç</option><option value="gelisiyor">Gelişiyor</option><option value="ilerliyor">İlerliyor</option><option value="ileri">İleri</option><option value="tamamlandi">Tamamlandı</option></select></div>
+      <div class="table-wrap"><table class="table"><thead><tr><th>Öğrenci</th><th>İlerleme düzeyi</th><th>Toplam ilerleme</th><th>Son bölüm</th><th>Toplam puan</th><th>Son kayıt</th></tr></thead><tbody id="studentRows"><tr><td class="table-status" colspan="6">Öğrenci kayıtları yükleniyor…</td></tr></tbody></table></div>
+      <p class="status" id="dashboardStatus" role="status" aria-live="polite"></p>
+    </section>
+  </main>
+  <footer>Kodla Yarış · ÜNYE BİLSEM</footer>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script>
+    'use strict';
+    const TOTAL=300, $=id=>document.getElementById(id);
+    const DATABASE='https://ubilsem-kds-default-rtdb.firebaseio.com/kodlayaris_v1/teacher_progress/';
+    const FIREBASE_CONFIG={apiKey:'AIzaSyA5UWJWmxthbG-4DmcUXmAm_b-6PnTbED8',authDomain:'ubilsem-kds.firebaseapp.com',databaseURL:'https://ubilsem-kds-default-rtdb.firebaseio.com',projectId:'ubilsem-kds'};
+    const auth=firebase.initializeApp(FIREBASE_CONFIG,'kodlayaris-teacher-dashboard').auth();
+    let isTeacher=false, allStudents=[];
+    const normalizeUsername=value=>String(value||'').trim().replace(/\s+/g,' ').normalize('NFC').toLocaleLowerCase('tr-TR');
+    async function authEmail(identifier){
+      if(identifier.includes('@'))return identifier.trim().toLocaleLowerCase('en-US');
+      const normalized=normalizeUsername(identifier),hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(normalized));
+      const local='p'+Array.from(new Uint8Array(hash).slice(0,28),b=>b.toString(16).padStart(2,'0')).join('');
+      return local+'@kodlayaris.internal';
+    }
+    function showLogin(message='',error=false){$('loginCard').hidden=false;$('dashboard').hidden=true;$('dashboardActions').hidden=true;$('loginStatus').textContent=message;$('loginStatus').className='status'+(error?' error':'');}
+    function setStatus(message,error=false){$('dashboardStatus').textContent=message;$('dashboardStatus').className='status'+(error?' error':'');}
+    function band(percent){if(percent>=100)return{key:'tamamlandi',label:'Tamamlandı'};if(percent>=75)return{key:'ileri',label:'İleri'};if(percent>=50)return{key:'ilerliyor',label:'İlerliyor'};if(percent>=25)return{key:'gelisiyor',label:'Gelişiyor'};if(percent>0)return{key:'baslangic',label:'Başlangıç'};return{key:'baslamadi',label:'Henüz başlamadı'};}
+    function render(){
+      const term=$('search').value.trim().toLocaleLowerCase('tr-TR'),filter=$('levelFilter').value;
+      const rows=allStudents.filter(row=>row.name.toLocaleLowerCase('tr-TR').includes(term)&&(filter==='all'||band(row.percent).key===filter));
+      $('studentCount').textContent=String(allStudents.length);
+      $('averageProgress').textContent='%'+(allStudents.length?Math.round(allStudents.reduce((sum,row)=>sum+row.percent,0)/allStudents.length):0);
+      $('completedCount').textContent=String(allStudents.filter(row=>row.percent===100).length);
+      const body=$('studentRows');body.replaceChildren();
+      if(!rows.length){const tr=document.createElement('tr'),td=document.createElement('td');td.className='table-status';td.colSpan=6;td.textContent=allStudents.length?'Filtreyle eşleşen öğrenci yok.':'Henüz öğrenci ilerlemesi kaydedilmedi.';tr.append(td);body.append(tr);return;}
+      for(const row of rows){
+        const tr=document.createElement('tr'),name=document.createElement('td'),level=document.createElement('td'),progress=document.createElement('td'),lastLevel=document.createElement('td'),score=document.createElement('td'),updated=document.createElement('td'),badge=document.createElement('span');
+        name.textContent=row.name;badge.className='badge';badge.textContent=band(row.percent).label;level.append(badge);
+        const meter=document.createElement('div'),track=document.createElement('div'),fill=document.createElement('div'),label=document.createElement('div'),done=document.createElement('span'),percent=document.createElement('span');meter.className='meter';track.className='meter-track';fill.className='meter-fill';fill.style.width=row.percent+'%';track.append(fill);label.className='meter-label';done.textContent=row.completedCount+' / '+TOTAL+' bölüm';percent.textContent='%'+row.percent;label.append(done,percent);meter.append(track,label);progress.append(meter);
+        lastLevel.textContent='Bölüm '+row.level;score.textContent=Number(row.score).toLocaleString('tr-TR');updated.textContent=row.updatedAt?new Date(row.updatedAt).toLocaleString('tr-TR',{dateStyle:'short',timeStyle:'short'}):'—';tr.append(name,level,progress,lastLevel,score,updated);body.append(tr);
+      }
+    }
+    async function loadStudents(){
+      if(!auth.currentUser||!isTeacher)return;
+      const refresh=$('refreshButton');refresh.disabled=true;setStatus('Öğrenci kayıtları yükleniyor…');
+      try{
+        const token=await auth.currentUser.getIdToken(),response=await fetch(DATABASE+'.json?auth='+encodeURIComponent(token),{cache:'no-store'});
+        if(!response.ok)throw new Error(response.status===401||response.status===403?'Firebase güvenlik kuralları bu hesabın öğrenci ilerlemesini okumasına izin vermiyor.':'İstek başarısız oldu ('+response.status+').');
+        const data=await response.json(),currentUid=auth.currentUser.uid;
+        allStudents=Object.values(data||{}).filter(row=>row&&row.ownerUid!==currentUid&&typeof row.name==='string'&&typeof row.ownerUid==='string'&&Number.isFinite(Number(row.completedCount))&&Number.isFinite(Number(row.level))&&Number.isFinite(Number(row.score))).map(row=>{const completedCount=Math.max(0,Math.min(TOTAL,Number(row.completedCount)));return{name:row.name,level:Math.max(1,Math.min(TOTAL,Number(row.level))),completedCount,percent:Math.round(completedCount/TOTAL*100),score:Number(row.score),updatedAt:Number(row.updatedAt)||0};}).sort((a,b)=>b.completedCount-a.completedCount||b.score-a.score||a.name.localeCompare(b.name,'tr'));
+        render();setStatus(allStudents.length?allStudents.length+' öğrenci listelendi.':'Henüz öğrenci ilerlemesi kaydedilmedi.');
+      }catch(error){allStudents=[];render();setStatus(error.message||'Öğrenci verileri yüklenemedi.',true);}
+      finally{refresh.disabled=false;}
+    }
+    async function acceptSession(user){
+      try{
+        const token=await user.getIdTokenResult(true);isTeacher=token.claims?.teacher===true;
+        if(!isTeacher){showLogin('Bu hesapta öğretmen yetkisi bulunamadı. Öğretmen yetkisi tanımlandıktan sonra yeniden giriş yapın.',true);return;}
+        $('loginCard').hidden=true;$('dashboard').hidden=false;$('dashboardActions').hidden=false;$('teacherIdentity').hidden=false;$('teacherIdentity').textContent='Öğretmen hesabı · '+(user.displayName||user.email||user.uid);await loadStudents();
+      }catch(error){isTeacher=false;showLogin(error.message||'Öğretmen oturumu doğrulanamadı.',true);}
+    }
+    $('loginForm').addEventListener('submit',async event=>{
+      event.preventDefault();const button=$('loginButton');button.disabled=true;$('loginStatus').textContent='Giriş yapılıyor…';$('loginStatus').className='status';
+      try{const email=await authEmail($('loginName').value);await auth.signInWithEmailAndPassword(email,$('loginPassword').value);$('loginPassword').value='';}
+      catch(error){$('loginStatus').textContent=/wrong-password|user-not-found|invalid-credential|invalid-login-credentials/.test(error.code||'')?'Kullanıcı adı/e-posta veya şifre hatalı.':error.message||'Giriş yapılamadı.';$('loginStatus').className='status error';}
+      finally{button.disabled=false;}
+    });
+    $('refreshButton').addEventListener('click',loadStudents);
+    $('signOutButton').addEventListener('click',async()=>{await auth.signOut();isTeacher=false;allStudents=[];showLogin('Öğretmen oturumu kapatıldı.');});
+    $('search').addEventListener('input',render);$('levelFilter').addEventListener('change',render);
+    auth.onAuthStateChanged(user=>{if(user)acceptSession(user);else showLogin();});
+  </script>
+</body>
+</html>

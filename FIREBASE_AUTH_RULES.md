@@ -67,7 +67,7 @@ Merge this sibling path into the complete rules object:
 }
 ```
 
-The `teacher` claim must be assigned by a trusted Firebase Admin SDK environment; never set it from the browser. After an administrator assigns the claim, the teacher must sign out and sign in again. The claim protects database reads, while the hidden button in the page is only a user-interface convenience.
+The `teacher` claim must be assigned by a trusted Firebase Admin SDK environment; never set it from the browser. After an administrator assigns the claim, the teacher must sign out and sign in again. The teacher-page link is only navigation; Firebase rules enforce the actual read permission.
 
 The helper `admin-tools/set-teacher-claim.cjs` assigns or removes the claim for a Firebase email address or a game username. Run it from a separate temporary folder with `firebase-admin` installed and `GOOGLE_APPLICATION_CREDENTIALS` pointing to a service-account key kept outside this repository. For example:
 
