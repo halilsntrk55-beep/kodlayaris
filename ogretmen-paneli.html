@@ -14,8 +14,8 @@
   <main class="page">
     <section class="page-heading"><div><div class="eyebrow">ÖĞRENCİ TAKİBİ</div><h1>Öğrenci ilerlemeleri</h1><p>Bölüm durumlarını ve toplam puanları tek ekrandan görüntüleyin.</p><p class="identity" id="teacherIdentity" hidden></p></div><div class="top-actions" id="dashboardActions" hidden><button class="button ghost" id="refreshButton" type="button">Listeyi yenile</button><button class="button ghost" id="signOutButton" type="button">Oturumu kapat</button></div></section>
     <section class="card login-card" id="loginCard" hidden>
-      <h2>Öğretmen girişi</h2><p>Öğretmen hesabınızla giriş yapın. Kullanıcı adı veya e-posta adresi kullanabilirsiniz.</p>
-      <form id="loginForm"><div class="field"><label for="loginName">Kullanıcı adı veya e-posta</label><input id="loginName" autocomplete="username" required></div><div class="field"><label for="loginPassword">Şifre</label><input id="loginPassword" type="password" autocomplete="current-password" required></div><div class="login-actions"><button class="button primary" id="loginButton" type="submit">Giriş yap</button><a class="button ghost" href="index.html">Oyuna dön</a></div></form>
+      <h2>Öğretmen girişi</h2><p>Bu panel yalnızca tanımlı öğretmen e-postalarına açıktır. Her açılışta öğretmen hesabınızın şifresi istenir.</p>
+      <form id="loginForm"><div class="field"><label for="loginName">Öğretmen e-posta adresi</label><input id="loginName" type="email" autocomplete="username" required></div><div class="field"><label for="loginPassword">Öğretmen şifresi</label><input id="loginPassword" type="password" autocomplete="current-password" minlength="8" required></div><div class="login-actions"><button class="button primary" id="loginButton" type="submit">Şifreyle giriş yap</button><button class="button ghost" id="registerButton" type="button">Öğretmen hesabı oluştur</button><a class="button ghost" href="index.html">Oyuna dön</a></div><button class="button ghost" id="resetPasswordButton" type="button" style="margin-top:12px">Şifremi sıfırla</button></form>
       <p class="status" id="loginStatus" role="status" aria-live="polite"></p>
     </section>
     <section class="dashboard" id="dashboard" hidden>
@@ -30,18 +30,12 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script>
     'use strict';
-    const TOTAL=300, $=id=>document.getElementById(id);
+    const TOTAL=300, $=id=>document.getElementById(id),TEACHER_EMAILS=new Set(['yunustevek@gmail.com','halilsenturk411@gmail.com']);
     const DATABASE='https://ubilsem-kds-default-rtdb.firebaseio.com/kodlayaris_v1/teacher_progress/';
     const FIREBASE_CONFIG={apiKey:'AIzaSyA5UWJWmxthbG-4DmcUXmAm_b-6PnTbED8',authDomain:'ubilsem-kds.firebaseapp.com',databaseURL:'https://ubilsem-kds-default-rtdb.firebaseio.com',projectId:'ubilsem-kds'};
     const auth=firebase.initializeApp(FIREBASE_CONFIG,'kodlayaris-teacher-dashboard').auth();
-    let isTeacher=false, allStudents=[];
-    const normalizeUsername=value=>String(value||'').trim().replace(/\s+/g,' ').normalize('NFC').toLocaleLowerCase('tr-TR');
-    async function authEmail(identifier){
-      if(identifier.includes('@'))return identifier.trim().toLocaleLowerCase('en-US');
-      const normalized=normalizeUsername(identifier),hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(normalized));
-      const local='p'+Array.from(new Uint8Array(hash).slice(0,28),b=>b.toString(16).padStart(2,'0')).join('');
-      return local+'@kodlayaris.internal';
-    }
+    let isTeacher=false, allStudents=[],initialAuthStateHandled=false,loginInProgress=false;
+    const teacherEmail=()=>String($('loginName').value||'').trim().toLocaleLowerCase('en-US');
     function showLogin(message='',error=false){$('loginCard').hidden=false;$('dashboard').hidden=true;$('dashboardActions').hidden=true;$('loginStatus').textContent=message;$('loginStatus').className='status'+(error?' error':'');}
     function setStatus(message,error=false){$('dashboardStatus').textContent=message;$('dashboardStatus').className='status'+(error?' error':'');}
     function band(percent){if(percent>=100)return{key:'tamamlandi',label:'Tamamlandı'};if(percent>=75)return{key:'ileri',label:'İleri'};if(percent>=50)return{key:'ilerliyor',label:'İlerliyor'};if(percent>=25)return{key:'gelisiyor',label:'Gelişiyor'};if(percent>0)return{key:'baslangic',label:'Başlangıç'};return{key:'baslamadi',label:'Henüz başlamadı'};}
@@ -74,21 +68,41 @@
     }
     async function acceptSession(user){
       try{
-        const token=await user.getIdTokenResult(true);isTeacher=token.claims?.teacher===true;
-        if(!isTeacher){showLogin('Bu hesapta öğretmen yetkisi bulunamadı. Öğretmen yetkisi tanımlandıktan sonra yeniden giriş yapın.',true);return;}
+        const token=await user.getIdTokenResult(true);
+        const approvedEmail=TEACHER_EMAILS.has(String(user.email||'').toLocaleLowerCase('en-US'))&&token.claims?.email_verified===true;
+        isTeacher=token.claims?.teacher===true||approvedEmail;
+        if(!isTeacher){showLogin(TEACHER_EMAILS.has(String(user.email||'').toLocaleLowerCase('en-US'))?'Öğretmen e-posta adresini doğrulama bağlantısıyla onaylayın, ardından yeniden giriş yapın.':'Bu e-posta öğretmen listesinde kayıtlı değil.',true);return;}
         $('loginCard').hidden=true;$('dashboard').hidden=false;$('dashboardActions').hidden=false;$('teacherIdentity').hidden=false;$('teacherIdentity').textContent='Öğretmen hesabı · '+(user.displayName||user.email||user.uid);await loadStudents();
       }catch(error){isTeacher=false;showLogin(error.message||'Öğretmen oturumu doğrulanamadı.',true);}
     }
     $('loginForm').addEventListener('submit',async event=>{
       event.preventDefault();const button=$('loginButton');button.disabled=true;$('loginStatus').textContent='Giriş yapılıyor…';$('loginStatus').className='status';
-      try{const email=await authEmail($('loginName').value);await auth.signInWithEmailAndPassword(email,$('loginPassword').value);$('loginPassword').value='';}
+      loginInProgress=true;
+      try{const email=teacherEmail();if(!TEACHER_EMAILS.has(email))throw new Error('Bu e-posta öğretmen listesinde kayıtlı değil.');await auth.signInWithEmailAndPassword(email,$('loginPassword').value);$('loginPassword').value='';await acceptSession(auth.currentUser);}
       catch(error){$('loginStatus').textContent=/wrong-password|user-not-found|invalid-credential|invalid-login-credentials/.test(error.code||'')?'Kullanıcı adı/e-posta veya şifre hatalı.':error.message||'Giriş yapılamadı.';$('loginStatus').className='status error';}
+      finally{loginInProgress=false;button.disabled=false;}
+    });
+    $('registerButton').addEventListener('click',async()=>{
+      const email=teacherEmail(),password=$('loginPassword').value,button=$('registerButton');
+      if(!TEACHER_EMAILS.has(email)){$('loginStatus').textContent='Öğretmen kaydı yalnızca tanımlı e-posta adresleriyle yapılabilir.';$('loginStatus').className='status error';return;}
+      if(password.length<8){$('loginStatus').textContent='Öğretmen şifresi en az 8 karakter olmalı.';$('loginStatus').className='status error';$('loginPassword').focus();return;}
+      button.disabled=true;$('loginStatus').textContent='Öğretmen hesabı oluşturuluyor…';$('loginStatus').className='status';
+      try{const result=await auth.createUserWithEmailAndPassword(email,password);await result.user.sendEmailVerification();await auth.signOut();$('loginPassword').value='';showLogin('Doğrulama bağlantısı '+email+' adresine gönderildi. E-postayı doğruladıktan sonra bu şifreyle giriş yapın.');}
+      catch(error){$('loginStatus').textContent=error.code==='auth/email-already-in-use'?'Bu e-posta zaten kayıtlı. Şifrenizi bilmiyorsanız “Şifremi sıfırla” düğmesini kullanın.':error.message||'Öğretmen hesabı oluşturulamadı.';$('loginStatus').className='status error';}
+      finally{button.disabled=false;}
+    });
+    $('resetPasswordButton').addEventListener('click',async()=>{
+      const email=teacherEmail(),button=$('resetPasswordButton');
+      if(!TEACHER_EMAILS.has(email)){$('loginStatus').textContent='Şifre sıfırlama yalnızca tanımlı öğretmen e-postaları için kullanılabilir.';$('loginStatus').className='status error';return;}
+      button.disabled=true;$('loginStatus').textContent='Şifre sıfırlama e-postası gönderiliyor…';$('loginStatus').className='status';
+      try{await auth.sendPasswordResetEmail(email);$('loginStatus').textContent='Şifre sıfırlama bağlantısı '+email+' adresine gönderildi.';$('loginStatus').className='status success';}
+      catch(error){$('loginStatus').textContent=error.code==='auth/user-not-found'?'Bu e-posta için henüz öğretmen hesabı yok. Önce “Öğretmen hesabı oluştur” seçeneğini kullanın.':error.message||'Şifre sıfırlama e-postası gönderilemedi.';$('loginStatus').className='status error';}
       finally{button.disabled=false;}
     });
     $('refreshButton').addEventListener('click',loadStudents);
     $('signOutButton').addEventListener('click',async()=>{await auth.signOut();isTeacher=false;allStudents=[];showLogin('Öğretmen oturumu kapatıldı.');});
     $('search').addEventListener('input',render);$('levelFilter').addEventListener('change',render);
-    auth.onAuthStateChanged(user=>{if(user)acceptSession(user);else showLogin();});
+    auth.onAuthStateChanged(user=>{if(initialAuthStateHandled)return;initialAuthStateHandled=true;if(loginInProgress)return;if(user){$('loginName').value=user.email||'';showLogin('Oturum bulundu. Panele girmek için öğretmen şifrenizi yeniden girin.');}else showLogin();});
   </script>
 </body>
 </html>

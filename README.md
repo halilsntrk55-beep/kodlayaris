@@ -6,7 +6,7 @@ Firebase projesi: `ubilsem-kds`. Profil yolu: `kodlayaris_v1/profiles`. Kullanı
 
 ## Öğretmen paneli
 
-**Öğretmen paneli** bağlantısı oyunun açılış penceresinde, ilk 10 oyuncu listesinin hemen altında bulunur ve ayrı bir `ogretmen-paneli.html` sayfası açar. Öğretmen hesabıyla giriş yapınca yeni sayfa öğrencilerin son kayıtlı bölümünü, tamamlanan bölüm sayısını, toplam puanını ve ilerleme düzeyini gösterir; arama ve düzey filtresi sunar. Öğrenciler ilerleme özetini kendi hesaplarıyla kaydeder. Bu özellik için `FIREBASE_AUTH_RULES.md` içindeki `teacher_progress` güvenlik kurallarını uygulayın ve `admin-tools/set-teacher-claim.cjs` ile öğretmen hesabına `teacher: true` özel yetkisini verin. Yetki değişikliğinden sonra öğretmen yeniden giriş yapmalıdır.
+**Öğretmen paneli** bağlantısı oyunun açılış penceresindeki karşılama başlığının altında yer alır ve ayrı `ogretmen-paneli.html` sayfasını açar. Giriş her seferinde öğretmen şifresi ister. Panel; öğrenci ilerlemesini, puanını ve son kayıt zamanını gösterir, arama ve düzey filtresi sunar. Öğretmen hesabı oluşturma yalnızca `yunustevek@gmail.com` ve `halilsenturk411@gmail.com` adresleriyle mümkündür; her öğretmen kendi şifresini seçer ve e-posta adresini doğrular. Firebase Realtime Database kurallarındaki `teacher_progress` erişim kuralını ve `kodlayaris_v1` üst yol kısıtlamasını `FIREBASE_AUTH_RULES.md` yönergesine göre uygulayın.
 
 Vercel: framework Other; build komutu yok; çıktı klasörü depo kökü. Giriş dosyası `index.html`.
 
