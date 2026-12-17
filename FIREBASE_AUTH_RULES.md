@@ -67,7 +67,7 @@ Merge this sibling path into the complete rules object:
 }
 ```
 
-The teacher page only allows account creation for `yunustevek@gmail.com` and `halilsenturk411@gmail.com`. Each teacher chooses their own password and verifies their email. This `.read` rule admits those two verified email addresses and any account with the trusted `teacher: true` claim. Never set custom claims from the browser. Firebase rules enforce the actual read permission; the teacher-page login screen is not the security boundary.
+`halilsenturk411@gmail.com` is the manager. From the teacher panel, this verified account can add and remove teacher email addresses. A newly listed teacher creates their own account, chooses their own password, and verifies their email. On first verified login, the server checks the manager-maintained `kodlayaris_v1/teacher_emails` list and sets the trusted `teacher: true` custom claim. The `.read` rule above admits those claims; keep the two legacy verified email exceptions only if those accounts should remain teachers. Never set custom claims from the browser. Firebase rules enforce the actual read permission; the teacher-page login screen is not the security boundary.
 
 The helper `admin-tools/set-teacher-claim.cjs` assigns or removes the claim for a Firebase email address or a game username. Run it from a separate temporary folder with `firebase-admin` installed and `GOOGLE_APPLICATION_CREDENTIALS` pointing to a service-account key kept outside this repository. For example:
 

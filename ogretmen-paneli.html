@@ -20,6 +20,7 @@
     </section>
     <section class="dashboard" id="dashboard" hidden>
       <div class="stats" aria-live="polite"><div class="stat"><span>ÖĞRENCİ SAYISI</span><strong id="studentCount">0</strong></div><div class="stat"><span>ORTALAMA İLERLEME</span><strong id="averageProgress">%0</strong></div><div class="stat"><span>TÜM BÖLÜMLERİ TAMAMLAYAN</span><strong id="completedCount">0</strong></div></div>
+      <section class="card class-section" id="teacherAccessSection" aria-labelledby="teacherAccessTitle" hidden><div class="class-heading"><div><h2 id="teacherAccessTitle">Öğretmen e-posta tanımları</h2><p style="margin:5px 0 0;color:var(--muted)">Yeni öğretmenlerin e-posta adresini tanımlayın. Öğretmen hesabını kendisi oluşturup e-postasını doğrular.</p></div><form class="class-create" id="addTeacherForm"><input id="newTeacherEmail" type="email" maxlength="254" placeholder="öğretmen@okul.edu.tr" aria-label="Öğretmen e-posta adresi" required><button class="button primary" id="addTeacherButton" type="submit">E-posta tanımla</button></form></div><div id="teacherEmailList" class="class-list"><span class="class-empty">Öğretmen listesi yükleniyor…</span></div><p class="status" id="teacherAccessStatus" role="status" aria-live="polite"></p></section>
       <section class="card class-section" aria-labelledby="classesTitle"><div class="class-heading"><div><h2 id="classesTitle">Sınıflar</h2><p style="margin:5px 0 0;color:var(--muted)">Sınıf oluşturun ve öğrencilere atayın.</p></div><form class="class-create" id="createClassForm"><input id="newClassName" maxlength="40" placeholder="Örn. 5-A" aria-label="Yeni sınıf adı" required><button class="button primary" id="createClassButton" type="submit">Sınıf oluştur</button></form></div><div id="classList" class="class-list"><span class="class-empty">Sınıflar yükleniyor…</span></div></section>
       <div class="filters"><input id="search" type="search" autocomplete="off" placeholder="Öğrenci adına göre ara" aria-label="Öğrenci ara"><select id="levelFilter" aria-label="İlerleme düzeyine göre filtrele"><option value="all">Tüm ilerleme düzeyleri</option><option value="baslamadi">Henüz başlamadı</option><option value="baslangic">Başlangıç</option><option value="gelisiyor">Gelişiyor</option><option value="ilerliyor">İlerliyor</option><option value="ileri">İleri</option><option value="tamamlandi">Tamamlandı</option></select></div>
       <div class="table-wrap"><table class="table"><thead><tr><th>Öğrenci</th><th>İlerleme düzeyi</th><th>Toplam ilerleme</th><th>Son bölüm</th><th>Toplam puan</th><th>Son kayıt</th></tr></thead><tbody id="studentRows"><tr><td class="table-status" colspan="6">Öğrenci kayıtları yükleniyor…</td></tr></tbody></table></div>
@@ -32,7 +33,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script>
     'use strict';
-    const TOTAL=300, $=id=>document.getElementById(id),TEACHER_EMAILS=new Set(['yunustevek@gmail.com','halilsenturk411@gmail.com']);
+    const TOTAL=300, $=id=>document.getElementById(id),ADMIN_EMAIL='halilsenturk411@gmail.com',LEGACY_TEACHER_EMAILS=new Set(['yunustevek@gmail.com',ADMIN_EMAIL]);
     const DATABASE='https://ubilsem-kds-default-rtdb.firebaseio.com/kodlayaris_v1/teacher_progress/';
     const FIREBASE_CONFIG={apiKey:'AIzaSyA5UWJWmxthbG-4DmcUXmAm_b-6PnTbED8',authDomain:'ubilsem-kds.firebaseapp.com',databaseURL:'https://ubilsem-kds-default-rtdb.firebaseio.com',projectId:'ubilsem-kds'};
     const auth=firebase.initializeApp(FIREBASE_CONFIG,'kodlayaris-teacher-dashboard').auth();
@@ -74,6 +75,9 @@
       let data={};try{data=await response.json();}catch{}
       if(!response.ok)throw new Error(data.message||'İşlem tamamlanamadı ('+response.status+').');return data;
     }
+    async function checkTeacherEmail(email){const response=await fetch('/api/teacher-admin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'check-teacher-email',email})});let data={};try{data=await response.json();}catch{}if(!response.ok)throw new Error(data.message||'Öğretmen e-postası kontrol edilemedi.');return data.allowed===true;}
+    async function loadTeacherEmails(){if(auth.currentUser?.email?.toLowerCase()!==ADMIN_EMAIL)return;const data=await adminRequest('list-teachers');renderTeacherEmails(data);}
+    function renderTeacherEmails(data){const list=$('teacherEmailList');list.replaceChildren();const fixed=new Set([...(data.legacyEmails||[]),data.adminEmail].filter(Boolean));const dynamic=Array.isArray(data.teachers)?data.teachers:[];const emails=[...new Set([...fixed,...dynamic.map(item=>item.email)])].sort((a,b)=>a.localeCompare(b));if(!emails.length){const empty=document.createElement('span');empty.className='class-empty';empty.textContent='Henüz öğretmen e-postası tanımlanmadı.';list.append(empty);return;}for(const email of emails){const chip=document.createElement('div');chip.className='class-chip';const label=document.createElement('strong');label.textContent=email;chip.append(label);if(fixed.has(email)){const badge=document.createElement('span');badge.textContent=email===ADMIN_EMAIL?' · Yönetici':' · Sabit öğretmen';chip.append(badge);}else{const remove=document.createElement('button');remove.type='button';remove.className='button ghost danger';remove.style.marginLeft='10px';remove.textContent='Kaldır';remove.addEventListener('click',async()=>{remove.disabled=true;try{const result=await adminRequest('remove-teacher',{email});$('teacherAccessStatus').textContent=result.message;await loadTeacherEmails();}catch(error){$('teacherAccessStatus').textContent=error.message||'Öğretmen kaldırılamadı.';$('teacherAccessStatus').className='status error';remove.disabled=false;}});chip.append(remove);}list.append(chip);}}
     async function loadClasses(){
       if(!isTeacher||!auth.currentUser)return;
       const data=await adminRequest('list-classes');classes=Array.isArray(data.classes)?data.classes:[];assignments=data.assignments||{};renderClasses();
@@ -93,23 +97,24 @@
     async function runStudentAction(button,work){button.disabled=true;try{const result=await work();setDialogStatus(result.message||'Değişiklik kaydedildi.');await loadClasses();}catch(error){setDialogStatus(error.message||'İşlem tamamlanamadı.',true);}finally{button.disabled=false;}}
     async function acceptSession(user){
       try{
-        const token=await user.getIdTokenResult(true);
-        const approvedEmail=TEACHER_EMAILS.has(String(user.email||'').toLocaleLowerCase('en-US'))&&token.claims?.email_verified===true;
-        isTeacher=token.claims?.teacher===true||approvedEmail;
-        if(!isTeacher){showLogin(TEACHER_EMAILS.has(String(user.email||'').toLocaleLowerCase('en-US'))?'Öğretmen e-posta adresini doğrulama bağlantısıyla onaylayın, ardından yeniden giriş yapın.':'Bu e-posta öğretmen listesinde kayıtlı değil.',true);return;}
-        $('loginCard').hidden=true;$('dashboard').hidden=false;$('dashboardActions').hidden=false;$('teacherIdentity').hidden=false;$('teacherIdentity').textContent='Öğretmen hesabı · '+(user.displayName||user.email||user.uid);await loadStudents();
+        const email=String(user.email||'').toLocaleLowerCase('en-US');let token=await user.getIdTokenResult(true);
+        if(token.claims?.email_verified!==true){showLogin('Öğretmen e-posta adresini doğrulama bağlantısıyla onaylayın, ardından yeniden giriş yapın.',true);return;}
+        if(token.claims?.teacher!==true&&!LEGACY_TEACHER_EMAILS.has(email)){await adminRequest('activate-teacher');token=await user.getIdTokenResult(true);}
+        isTeacher=token.claims?.teacher===true||LEGACY_TEACHER_EMAILS.has(email);
+        if(!isTeacher){showLogin('Bu e-posta yönetici tarafından öğretmen olarak tanımlanmamış.',true);return;}
+        $('loginCard').hidden=true;$('dashboard').hidden=false;$('dashboardActions').hidden=false;$('teacherIdentity').hidden=false;$('teacherIdentity').textContent='Öğretmen hesabı · '+(user.displayName||user.email||user.uid);const manager=email===ADMIN_EMAIL;$('teacherAccessSection').hidden=!manager;if(manager)await loadTeacherEmails();await loadStudents();
       }catch(error){isTeacher=false;showLogin(error.message||'Öğretmen oturumu doğrulanamadı.',true);}
     }
     $('loginForm').addEventListener('submit',async event=>{
       event.preventDefault();const button=$('loginButton');button.disabled=true;$('loginStatus').textContent='Giriş yapılıyor…';$('loginStatus').className='status';
       loginInProgress=true;
-      try{const email=teacherEmail();if(!TEACHER_EMAILS.has(email))throw new Error('Bu e-posta öğretmen listesinde kayıtlı değil.');await auth.signInWithEmailAndPassword(email,$('loginPassword').value);$('loginPassword').value='';await acceptSession(auth.currentUser);}
+      try{const email=teacherEmail();await auth.signInWithEmailAndPassword(email,$('loginPassword').value);$('loginPassword').value='';await acceptSession(auth.currentUser);}
       catch(error){$('loginStatus').textContent=/wrong-password|user-not-found|invalid-credential|invalid-login-credentials/.test(error.code||'')?'Kullanıcı adı/e-posta veya şifre hatalı.':error.message||'Giriş yapılamadı.';$('loginStatus').className='status error';}
       finally{loginInProgress=false;button.disabled=false;}
     });
     $('registerButton').addEventListener('click',async()=>{
       const email=teacherEmail(),password=$('loginPassword').value,button=$('registerButton');
-      if(!TEACHER_EMAILS.has(email)){$('loginStatus').textContent='Öğretmen kaydı yalnızca tanımlı e-posta adresleriyle yapılabilir.';$('loginStatus').className='status error';return;}
+      try{if(!await checkTeacherEmail(email)){ $('loginStatus').textContent='Bu e-posta yönetici tarafından tanımlanmamış.';$('loginStatus').className='status error';return;}}catch(error){$('loginStatus').textContent=error.message;$('loginStatus').className='status error';return;}
       if(password.length<8){$('loginStatus').textContent='Öğretmen şifresi en az 8 karakter olmalı.';$('loginStatus').className='status error';$('loginPassword').focus();return;}
       button.disabled=true;$('loginStatus').textContent='Öğretmen hesabı oluşturuluyor…';$('loginStatus').className='status';
       try{const result=await auth.createUserWithEmailAndPassword(email,password);await result.user.sendEmailVerification();await auth.signOut();$('loginPassword').value='';showLogin('Doğrulama bağlantısı '+email+' adresine gönderildi. E-postayı doğruladıktan sonra bu şifreyle giriş yapın.');}
@@ -118,13 +123,14 @@
     });
     $('resetPasswordButton').addEventListener('click',async()=>{
       const email=teacherEmail(),button=$('resetPasswordButton');
-      if(!TEACHER_EMAILS.has(email)){$('loginStatus').textContent='Şifre sıfırlama yalnızca tanımlı öğretmen e-postaları için kullanılabilir.';$('loginStatus').className='status error';return;}
+      if(!await checkTeacherEmail(email)){$('loginStatus').textContent='Şifre sıfırlama yalnızca tanımlı öğretmen e-postaları için kullanılabilir.';$('loginStatus').className='status error';return;}
       button.disabled=true;$('loginStatus').textContent='Şifre sıfırlama e-postası gönderiliyor…';$('loginStatus').className='status';
       try{await auth.sendPasswordResetEmail(email);$('loginStatus').textContent='Şifre sıfırlama bağlantısı '+email+' adresine gönderildi.';$('loginStatus').className='status success';}
       catch(error){$('loginStatus').textContent=error.code==='auth/user-not-found'?'Bu e-posta için henüz öğretmen hesabı yok. Önce “Öğretmen hesabı oluştur” seçeneğini kullanın.':error.message||'Şifre sıfırlama e-postası gönderilemedi.';$('loginStatus').className='status error';}
       finally{button.disabled=false;}
     });
     $('refreshButton').addEventListener('click',loadStudents);
+    $('addTeacherForm').addEventListener('submit',async event=>{event.preventDefault();const button=$('addTeacherButton'),email=$('newTeacherEmail').value.trim().toLowerCase();button.disabled=true;$('teacherAccessStatus').textContent='E-posta tanımlanıyor…';$('teacherAccessStatus').className='status';try{const result=await adminRequest('add-teacher',{email});$('newTeacherEmail').value='';$('teacherAccessStatus').textContent=result.message;await loadTeacherEmails();}catch(error){$('teacherAccessStatus').textContent=error.message||'E-posta tanımlanamadı.';$('teacherAccessStatus').className='status error';}finally{button.disabled=false;}});
     $('createClassForm').addEventListener('submit',async event=>{event.preventDefault();const button=$('createClassButton'),name=$('newClassName').value.trim();button.disabled=true;try{await adminRequest('create-class',{name});$('newClassName').value='';await loadClasses();setStatus('“'+name+'” sınıfı oluşturuldu.');}catch(error){setStatus(error.message||'Sınıf oluşturulamadı.',true);}finally{button.disabled=false;}});
     $('passwordForm').addEventListener('submit',event=>{event.preventDefault();if(!activeStudent)return;const button=$('savePasswordButton'),password=$('studentPassword').value;runStudentAction(button,()=>adminRequest('set-password',{studentUid:activeStudent.uid,password}).then(result=>{ $('studentPassword').value='';return result;}));});
     $('assignmentForm').addEventListener('submit',event=>{event.preventDefault();if(!activeStudent)return;const button=$('saveAssignmentButton');runStudentAction(button,()=>adminRequest('assign-class',{studentUid:activeStudent.uid,classId:$('studentClass').value}));});

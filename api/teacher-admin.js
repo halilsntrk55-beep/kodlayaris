@@ -4,8 +4,10 @@ const { getDatabase } = require("firebase-admin/database");
 
 const PROJECT_ID = "ubilsem-kds";
 const DATABASE_URL = process.env.FIREBASE_DATABASE_URL || "https://ubilsem-kds-default-rtdb.firebaseio.com";
-const TEACHER_EMAILS = new Set(["yunustevek@gmail.com", "halilsenturk411@gmail.com"]);
+const ADMIN_EMAIL = "halilsenturk411@gmail.com";
+const LEGACY_TEACHER_EMAILS = new Set(["yunustevek@gmail.com", ADMIN_EMAIL]);
 const ROOT = "kodlayaris_v1";
+const TEACHERS_PATH = `${ROOT}/teacher_emails`;
 
 function send(res, status, payload) {
   res.status(status).setHeader("Content-Type", "application/json; charset=utf-8");
@@ -35,9 +37,20 @@ function bodyOf(req) {
   return {};
 }
 
-function teacherAuthorized(token) {
+function emailKey(email) {
+  return Buffer.from(String(email || "").trim().toLowerCase()).toString("base64url");
+}
+
+function isManager(token) {
+  return token.email_verified === true && String(token.email || "").trim().toLowerCase() === ADMIN_EMAIL;
+}
+
+async function teacherAuthorized(token, db) {
   const email = String(token.email || "").trim().toLowerCase();
-  return token.teacher === true || (token.email_verified === true && TEACHER_EMAILS.has(email));
+  if (token.teacher === true || isManager(token) || (token.email_verified === true && LEGACY_TEACHER_EMAILS.has(email))) return true;
+  if (!email || token.email_verified !== true) return false;
+  const approved = (await db.ref(`${TEACHERS_PATH}/${emailKey(email)}`).get()).val();
+  return approved?.email === email;
 }
 
 async function studentRecord(db, uid) {
@@ -61,17 +74,6 @@ async function handle(req, res) {
 
   const authorization = req.headers.authorization || req.headers.Authorization || "";
   const idToken = authorization.match(/^Bearer\s+(.+)$/i)?.[1];
-  if (!idToken) return send(res, 401, { message: "Öğretmen oturumu gerekli." });
-
-  let auth, db, decoded;
-  try {
-    ({ auth, db } = services());
-    decoded = await auth.verifyIdToken(idToken, true);
-  } catch (error) {
-    return send(res, error.message?.includes("FIREBASE_SERVICE_ACCOUNT_JSON") ? 503 : 401, { message: error.message || "Öğretmen oturumu doğrulanamadı." });
-  }
-  if (!teacherAuthorized(decoded)) return send(res, 403, { message: "Öğretmen yetkisi doğrulanamadı." });
-
   let body;
   try {
     body = bodyOf(req);
@@ -79,7 +81,73 @@ async function handle(req, res) {
     return send(res, 400, { message: "İstek gövdesi okunamadı." });
   }
 
+  if (!idToken && body.action !== "check-teacher-email") return send(res, 401, { message: "Öğretmen oturumu gerekli." });
+
+  let auth, db, decoded;
   try {
+    ({ auth, db } = services());
+    if (body.action === "check-teacher-email") {
+      const email = String(body.email || "").trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return send(res, 400, { message: "Geçerli bir e-posta adresi girin." });
+      const approved = LEGACY_TEACHER_EMAILS.has(email) || (await db.ref(`${TEACHERS_PATH}/${emailKey(email)}`).get()).val()?.email === email;
+      return send(res, 200, { allowed: approved });
+    }
+    decoded = await auth.verifyIdToken(idToken, true);
+  } catch (error) {
+    return send(res, error.message?.includes("FIREBASE_SERVICE_ACCOUNT_JSON") ? 503 : 401, { message: error.message || "Öğretmen oturumu doğrulanamadı." });
+  }
+
+  if (body.action === "activate-teacher") {
+    const email = String(decoded.email || "").trim().toLowerCase();
+    if (decoded.email_verified !== true) return send(res, 403, { message: "Öğretmen e-postasını doğrulayın." });
+    if (!LEGACY_TEACHER_EMAILS.has(email) && (await db.ref(`${TEACHERS_PATH}/${emailKey(email)}`).get()).val()?.email !== email) {
+      return send(res, 403, { message: "Bu e-posta yönetici tarafından tanımlanmamış." });
+    }
+    const user = await auth.getUser(decoded.uid);
+    await auth.setCustomUserClaims(decoded.uid, { ...(user.customClaims || {}), teacher: true });
+    return send(res, 200, { message: "Öğretmen erişimi etkinleştirildi." });
+  }
+
+  if (!await teacherAuthorized(decoded, db)) return send(res, 403, { message: "Öğretmen yetkisi doğrulanamadı." });
+
+  if (["list-teachers", "add-teacher", "remove-teacher"].includes(body.action) && !isManager(decoded)) {
+    return send(res, 403, { message: "Öğretmen e-postalarını yalnızca yönetici yönetebilir." });
+  }
+
+  try {
+    if (body.action === "list-teachers") {
+      const snapshot = await db.ref(TEACHERS_PATH).get();
+      const teachers = Object.values(snapshot.val() || {}).filter((item) => item?.email).map((item) => ({ email: item.email, addedAt: Number(item.addedAt) || 0 }));
+      return send(res, 200, { adminEmail: ADMIN_EMAIL, legacyEmails: [...LEGACY_TEACHER_EMAILS], teachers: teachers.sort((a, b) => a.email.localeCompare(b.email)) });
+    }
+
+    if (body.action === "add-teacher") {
+      const email = String(body.email || "").trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return send(res, 400, { message: "Geçerli bir e-posta adresi girin." });
+      if (email === ADMIN_EMAIL || LEGACY_TEACHER_EMAILS.has(email)) return send(res, 409, { message: "Bu e-posta zaten öğretmen olarak tanımlı." });
+      const ref = db.ref(`${TEACHERS_PATH}/${emailKey(email)}`);
+      if ((await ref.get()).exists()) return send(res, 409, { message: "Bu e-posta zaten tanımlı." });
+      await ref.set({ email, addedAt: Date.now(), addedBy: decoded.uid });
+      return send(res, 201, { email, message: email + " öğretmen olarak tanımlandı." });
+    }
+
+    if (body.action === "remove-teacher") {
+      const email = String(body.email || "").trim().toLowerCase();
+      if (!email || email === ADMIN_EMAIL || LEGACY_TEACHER_EMAILS.has(email)) return send(res, 400, { message: "Yönetici ve sabit öğretmen hesapları kaldırılamaz." });
+      const ref = db.ref(`${TEACHERS_PATH}/${emailKey(email)}`);
+      const current = (await ref.get()).val();
+      if (!current || current.email !== email) return send(res, 404, { message: "Tanımlı öğretmen bulunamadı." });
+      await ref.remove();
+      try {
+        const user = await auth.getUserByEmail(email);
+        await auth.setCustomUserClaims(user.uid, { ...(user.customClaims || {}), teacher: false });
+        await auth.revokeRefreshTokens(user.uid);
+      } catch (error) {
+        if (error.code !== "auth/user-not-found") throw error;
+      }
+      return send(res, 200, { message: email + " öğretmen listesinden kaldırıldı." });
+    }
+
     if (body.action === "list-classes") {
       const [classSnapshot, assignmentSnapshot] = await Promise.all([
         db.ref(`${ROOT}/teacher_classes`).get(),
